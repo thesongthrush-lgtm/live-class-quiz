@@ -89,6 +89,33 @@
           }
         }
       }
+    },
+    "ts": {
+      "$code": {
+        ".read": "auth != null && data.child('host').val() === auth.uid",
+        ".write": "auth != null && (data.child('host').val() === auth.uid || (!data.exists() && newData.child('host').val() === auth.uid))",
+        "state": {
+          ".read": "auth != null"
+        },
+        "tm": {
+          ".read": "auth != null"
+        },
+        "players": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('ts/' + $code + '/host').exists() && !data.child('kicked').exists() && !newData.child('kicked').exists() && newData.child('team').val() === data.child('team').val()",
+            ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('emoji').isString() && newData.child('emoji').val().length <= 16"
+          }
+        },
+        "act": {
+          "$tid": {
+            "$aid": {
+              ".write": "auth != null && !data.exists() && newData.child('u').val() === auth.uid && root.child('ts/' + $code + '/players/' + auth.uid/name').exists() && !root.child('ts/' + $code + '/players/' + auth.uid/kicked').exists() && root.child('ts/' + $code + '/players/' + auth.uid/team').val() === $tid && root.child('ts/' + $code + '/state/phase').val() === 'play'",
+              ".validate": "newData.hasChildren(['u', 'k', 'r', 't']) && (newData.child('k').val() === 'p' || newData.child('k').val() === 'u') && newData.child('r').isString() && newData.child('r').val().length <= 40 && newData.child('t').val() === now && (!newData.child('id').exists() || (newData.child('id').isString() && newData.child('id').val().length <= 8))"
+            }
+          }
+        }
+      }
     }
   }
 }

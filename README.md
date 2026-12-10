@@ -19,3 +19,12 @@ A separate game on the same site and Firebase project (data under `wl/`).
 - `weakest-link/js/wl-rules.js`: rules (the class's votes decide the weakest link, ties go to the lower banked-minus-lost; sudden death pairs neighbours by banked-minus-lost, with a trio for odd numbers)
 - `weakest-link/js/wl-names.js`: random player names (about 150 adjectives, 150 nouns and 20 titles)
 - Question sets come from the question builder (in Claude) via `host.html#game=…`
+
+## Typeset (`typeset/`)
+
+A team sentence-unjumble game on the same site and Firebase project (data under `ts/`).
+
+- `typeset/host.html`: the TV screen (setup, lobby + QR, teams of up to four, composing-stick progress trays, reveal with stamps, podium, breakdown, full screen, NPC test mode)
+- `typeset/index.html`: the phone screen (`typeset/?g=CODE`); each phone holds some of the sentence's words, stacked vertically, with a shared Undo
+- `typeset/js/ts-rules.js`: tiles, accepted alternative orders (same words, same first word), dealing, hints (falling behind or 25% of time left), scoring (100 + 50/30/20 for 1st/2nd/3rd)
+- Sentence sets come from the Typeset Builder (in Claude) via `host.html#game=…`

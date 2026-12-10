@@ -1,12 +1,12 @@
 // Last One Standing: teacher / TV screen and game engine.
-import { el, clean, makeCode, shuffle, pick, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261124203745";
-import { playMusic, stopMusic, setIntensity, setTempo, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261124203745";
-import { wlSfx as W } from "./wl-audio.js?v=20261124203745";
-import { confetti, confettiRain } from "../../js/fx.js?v=20261124203745";
-import { SimHub, makeBots, hybridHost } from "./wl-net.js?v=20261124203745";
-import { mountPlayer, ringEl, RING_C } from "./wl-player.js?v=20261124203745";
-import * as R from "./wl-rules.js?v=20261124203745";
-import { SAMPLES } from "./wl-samples.js?v=20261124203745";
+import { el, clean, makeCode, shuffle, pick, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261210105715";
+import { playMusic, stopMusic, setIntensity, setTempo, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261210105715";
+import { wlSfx as W } from "./wl-audio.js?v=20261210105715";
+import { confetti, confettiRain } from "../../js/fx.js?v=20261210105715";
+import { SimHub, makeBots, hybridHost } from "./wl-net.js?v=20261210105715";
+import { mountPlayer, ringEl, RING_C } from "./wl-player.js?v=20261210105715";
+import * as R from "./wl-rules.js?v=20261210105715";
+import { SAMPLES } from "./wl-samples.js?v=20261210105715";
 
 const app = document.getElementById("app");
 const CONFIG = window.FIREBASE_CONFIG || null;
@@ -195,7 +195,7 @@ async function startSession({ live, settings, npc }) {
   };
   if (live) {
     try {
-      const { hostNet } = await import("./wl-net.js?v=20261124203745");
+      const { hostNet } = await import("./wl-net.js?v=20261210105715");
       G.net = await hostNet(CONFIG);
       let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await G.net.codeFree(code)) break; }
       G.code = code; await G.net.createGame(code);
@@ -204,7 +204,7 @@ async function startSession({ live, settings, npc }) {
     const hub = new SimHub(); G.hub = hub;
     if (CONFIG && npc.phones) {
       try {
-        const { hostNet } = await import("./wl-net.js?v=20261124203745");
+        const { hostNet } = await import("./wl-net.js?v=20261210105715");
         const liveNet = await hostNet(CONFIG);
         let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await liveNet.codeFree(code)) break; }
         G.net = hybridHost(liveNet, hub); G.code = code; G.joinable = true;
@@ -225,7 +225,7 @@ async function startSession({ live, settings, npc }) {
 
 async function resumeSession(saved) {
   try {
-    const { hostNet } = await import("./wl-net.js?v=20261124203745");
+    const { hostNet } = await import("./wl-net.js?v=20261210105715");
     const net = await hostNet(CONFIG);
     if (!(await net.resumeGame(saved.code))) throw new Error("this game is no longer available");
     G = Object.assign(saved, { net, live: true, paused: false });
