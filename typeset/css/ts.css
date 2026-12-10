@@ -80,8 +80,8 @@ input.vol{width:90px;accent-color:var(--ink)}
 .joinbox{text-align:center}
 .qr{display:inline-block;padding:14px;background:#fbf5e8;border:3px solid var(--ink);border-radius:10px}
 .qr img,.qr canvas{display:block}
-.qr-ph{width:240px;height:240px;display:grid;place-content:center;font-size:4rem;gap:6px}
-.qr-ph small{font-size:1rem;color:var(--muted)}
+.qr-ph{width:260px;min-height:240px;display:grid;place-content:center;font-size:4rem;gap:6px;padding:10px}
+.qr-ph small{font-size:1rem;line-height:1.35;color:var(--muted)}
 .joinurl{font-size:.95rem;color:var(--muted);word-break:break-all;margin:.6em 0 0}
 .bigcode{font-family:var(--display);font-size:clamp(2.4rem,5vw,4rem);font-weight:700;letter-spacing:.12em;margin:.1em 0 0}
 .pgrid{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
@@ -165,7 +165,7 @@ input.vol{width:90px;accent-color:var(--ink)}
 .pod-names{font-size:.95rem;color:var(--muted);min-height:2.6em}
 .pod-step{width:100%;display:grid;place-items:center;font-family:var(--display);font-size:clamp(1.6rem,3vw,2.6rem);color:#fff;border-radius:10px 10px 0 0;
   background:linear-gradient(160deg,color-mix(in srgb,var(--team) 80%,#fff),var(--team));box-shadow:inset 0 3px 0 rgba(255,255,255,.3)}
-.pod.p1 .pod-step{height:28vh} .pod.p2 .pod-step{height:19vh} .pod.p3 .pod-step{height:12vh}
+.pod.p1 .pod-step{height:28vh} .pod.p2 .pod-step{height:19vh} .pod .pod-step{height:12vh} .pod.p1 .pod-step{height:28vh} .pod.p2 .pod-step{height:19vh}
 .pod.empty{visibility:hidden}
 
 /* dialogs */

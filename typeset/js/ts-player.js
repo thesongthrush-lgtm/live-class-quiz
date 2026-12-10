@@ -1,8 +1,8 @@
 // Typeset: the student phone screen. Each phone holds only some of the sentence's words,
 // stacked vertically in random order. Tapping a word adds it to the team's sentence at the top.
-import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261210105715";
-import { randomName as randomNick } from "../../weakest-link/js/wl-names.js?v=20261210105715";
-import { teamInfo, ordinal } from "./ts-rules.js?v=20261210105715";
+import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261210122208";
+import { randomName as randomNick } from "../../weakest-link/js/wl-names.js?v=20261210122208";
+import { teamInfo, ordinal } from "./ts-rules.js?v=20261210122208";
 
 export function mountPlayer(root, net, opts = {}) {
   const code = opts.code;
@@ -189,7 +189,7 @@ export function mountPlayer(root, net, opts = {}) {
     const st = state.standings || [];
     const me = st.find(x => x.tid === tid);
     return card(el("div", { class: "big-emoji" }, me && me.place === 1 ? "🏆" : prof.emoji),
-      el("h2", { class: "disp" }, me ? (me.place === 1 ? "Your team won!" : `Your team came ${ordinal(me.place)}`) : "Game over"),
+      el("h2", { class: "disp" }, me ? (me.place === 1 ? (st.filter(x => x.place === 1).length > 1 ? (st.every(x => x.place === 1) ? "It's a draw!" : "Your team shares the win!") : "Your team won!") : `Your team came ${ordinal(me.place)}`) : "Game over"),
       me ? el("p", { class: "pts" }, `${me.score} points`) : null,
       el("p", { class: "muted" }, "Thanks for playing!"));
   }

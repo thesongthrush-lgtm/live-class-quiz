@@ -1,14 +1,14 @@
 // Typeset: teacher / TV screen and game engine. The host decides everything: phones send taps
 // (place a word, undo), the host applies them in order and publishes each team's sentence.
-import { el, clean, makeCode, shuffle, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261210105715";
-import { playMusic, stopMusic, setIntensity, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261210105715";
-import { tsSfx as X } from "./ts-audio.js?v=20261210105715";
-import { confetti, confettiRain } from "../../js/fx.js?v=20261210105715";
-import { applyTheme, THEMES } from "../../js/theme.js?v=20261210105715";
-import { SimHub, makeBots, hybridHost } from "./ts-net.js?v=20261210105715";
-import { mountPlayer } from "./ts-player.js?v=20261210105715";
-import * as R from "./ts-rules.js?v=20261210105715";
-import { SAMPLES } from "./ts-samples.js?v=20261210105715";
+import { el, clean, makeCode, shuffle, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261210122208";
+import { playMusic, stopMusic, setIntensity, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261210122208";
+import { tsSfx as X } from "./ts-audio.js?v=20261210122208";
+import { confetti, confettiRain } from "../../js/fx.js?v=20261210122208";
+import { applyTheme, THEMES } from "../../js/theme.js?v=20261210122208";
+import { SimHub, makeBots, hybridHost } from "./ts-net.js?v=20261210122208";
+import { mountPlayer } from "./ts-player.js?v=20261210122208";
+import * as R from "./ts-rules.js?v=20261210122208";
+import { SAMPLES } from "./ts-samples.js?v=20261210122208";
 
 const app = document.getElementById("app");
 const CONFIG = window.FIREBASE_CONFIG || null;
@@ -153,7 +153,7 @@ async function startSession({ live, settings, npc }) {
   applyTheme(settings.theme || "");
   if (live) {
     try {
-      const { hostNet } = await import("./ts-net.js?v=20261210105715");
+      const { hostNet } = await import("./ts-net.js?v=20261210122208");
       G.net = await hostNet(CONFIG);
       let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await G.net.codeFree(code)) break; }
       G.code = code; await G.net.createGame(code);
@@ -162,12 +162,12 @@ async function startSession({ live, settings, npc }) {
     const hub = new SimHub(); G.hub = hub;
     if (CONFIG && npc.phones) {
       try {
-        const { hostNet } = await import("./ts-net.js?v=20261210105715");
+        const { hostNet } = await import("./ts-net.js?v=20261210122208");
         const liveNet = await hostNet(CONFIG);
         let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await liveNet.codeFree(code)) break; }
         G.net = hybridHost(liveNet, hub); G.code = code; G.joinable = true;
         await G.net.createGame(code);
-      } catch (e) { toast("Phones can't join right now, so this test uses NPCs only."); G.joinable = false; }
+      } catch (e) { console.warn(e); toast("Real phones can't join: the Firebase rules for Typeset may not be published yet. This test uses NPCs only."); G.joinable = false; }
     }
     if (!G.joinable) { G.net = hub.hostApi(); G.code = "TEST"; await G.net.createGame("TEST"); }
     G.bots = makeBots(hub, npc.n, npc.mix, tid => {
@@ -401,6 +401,19 @@ function standings() {
   list.forEach((x, i) => { x.place = i > 0 && x.score === list[i - 1].score && x.firsts === list[i - 1].firsts ? list[i - 1].place : i + 1; });
   return list;
 }
+// Ending part-way through goes straight to the winners; from the lobby or the podium it closes the game.
+function endPressed() {
+  if (G.phase === "lobby") return confirmBox("Close this game?", "Close game", () => endGame());
+  if (G.phase === "end") return confirmBox("Close the game for students?", "Close game", () => endGame());
+  confirmBox("End the game now and show the winners?", "End and show winners", endEarly);
+}
+function endEarly() {
+  if (!G) return;
+  clearTimeout(G.introT);
+  if (G.phase === "play") endSentence("skip");   // the sentence in progress counts for teams that finished it
+  G.endedEarly = true;
+  finish();
+}
 function finish() {
   G.phase = "end"; G.cur = null;
   stopMusic(0.4);
@@ -449,7 +462,7 @@ function topbar() {
       soundControls(), el("span", { class: "muted" }, `👥 ${active().length}`),
       G.phase !== "end" && (G.live || G.joinable) ? el("button", { class: "btn ghost sm", text: "📱 QR", onclick: showQR }) : null,
       el("button", { class: "btn ghost sm", text: "👥 Teams", onclick: teamsModal }), fsButton(),
-      el("button", { class: "btn ghost sm", text: "✕ End", onclick: () => confirmBox(G.phase === "end" ? "Close the game for students?" : "End this game now?", "End game", () => endGame()) })));
+      el("button", { class: "btn ghost sm", text: "✕ End", onclick: endPressed })));
 }
 
 function render() {
@@ -481,7 +494,7 @@ function lobbyView() {
   const ps = active();
   G.seen = G.seen || {};
   const qr = el("div", { class: "qr" });
-  if (G.live || G.joinable) makeQR(qr, joinUrl(), 280); else qr.append(el("div", { class: "qr-ph" }, "🤖", el("small", null, "Test mode: NPCs join by themselves")));
+  if (G.live || G.joinable) makeQR(qr, joinUrl(), 280); else qr.append(el("div", { class: "qr-ph" }, "🤖", el("small", null, CONFIG ? "Real phones can't join this test. Tick “Let real phones join” in setup; if it's ticked, the Firebase rules may not be published yet." : "Test mode: NPCs join by themselves")));
   const chip = u => { const p = G.players[u]; const c = el("button", { class: "pchip" + (G.seen[u] ? "" : " new"), onclick: () => editPlayer(u) }, `${p.emoji} ${p.name}`); return c; };
   let body;
   if (!G.teamsMade) {
@@ -577,10 +590,16 @@ function revealView(fresh) {
 
 function endView() {
   const st = standings();
-  const pod = [st.find(x => x.place === 2) ? st.filter(x => x.place === 2)[0] : null, st[0], st.find(x => x.place === 3) || null];
+  // Podium shows the top three teams (ties share a place and a step height).
+  const pod = [st[1] || null, st[0] || null, st[2] || null];
+  const winners = st.filter(x => x.place === 1);
+  const names = winners.map(x => R.teamInfo(x.tid).name);
+  const headline = !st.length ? "Game over" : winners.length === 1 ? `${names[0]} team wins!`
+    : winners.length === st.length && !st[0].score ? "It's a draw!" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} share the win!`;
   return el("div", { class: "endview" },
-    el("h2", { class: "disp huge" }, st[0] ? `${R.teamInfo(st[0].tid).name} team wins!` : "Game over"),
-    el("div", { class: "podium" }, ...pod.map((x, i) => x ? el("div", { class: "pod p" + ([2, 1, 3][i]), style: "--team:" + R.teamInfo(x.tid).ink },
+    G.endedEarly ? el("div", { class: "eyebrow big" }, `Game ended after ${G.history.length} of ${G.list.length} sentences`) : null,
+    el("h2", { class: "disp huge" }, headline),
+    el("div", { class: "podium" }, ...pod.map((x, i) => x ? el("div", { class: "pod p" + x.place, style: "--team:" + R.teamInfo(x.tid).ink },
       el("div", { class: "pod-sym" }, R.teamInfo(x.tid).sym), el("b", null, R.teamInfo(x.tid).name), el("div", { class: "pod-score" }, `${x.score} pts`),
       el("div", { class: "pod-names" }, members(x.tid).map(u => G.players[u].emoji + " " + G.players[u].name).join(" · ")),
       el("div", { class: "pod-step" }, R.ordinal(x.place))) : el("div", { class: "pod empty" }))),
