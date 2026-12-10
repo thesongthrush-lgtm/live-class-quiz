@@ -253,3 +253,23 @@ tr.total td{border-top:3px double var(--ink)}
 [data-theme=jungle]{--tint:#cfe6c6} [data-theme=candy]{--tint:#f8d3e6}
 [data-theme=contrast]{--muted:#2c2318;--line:#1d1712}
 [data-theme=contrast] .panel,[data-theme=contrast] .card,[data-theme=contrast] .ph-card{border:3px solid #1d1712}
+
+/* ---------- the team draw ---------- */
+.drawview{flex:1;display:flex;flex-direction:column;align-items:center;gap:3vh;text-align:center}
+.drawview h2{animation:fadein .5s both}
+.pile{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:1200px;min-height:56px}
+.pchip.jiggle{animation:jiggle .45s ease-in-out infinite alternate;animation-delay:var(--d,0s)}
+@keyframes jiggle{from{transform:rotate(-5deg) translateY(1px)}to{transform:rotate(5deg) translateY(-5px)}}
+.teamcards.draw{width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.teamcards.draw .teamcard{padding:14px 16px}
+.teamcards.draw .tlabel{font-size:1.6em}
+.teamcards.draw .pgrid{min-height:96px;align-content:flex-start}
+.teamcard.pending{visibility:hidden}
+.teamcard.stampin{animation:stampcard .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes stampcard{0%{transform:scale(1.7) rotate(-5deg);opacity:0}100%{transform:none;opacity:1}}
+.teamcard.flash{animation:cardflash 1s ease-out}
+@keyframes cardflash{30%{transform:scale(1.05);box-shadow:0 0 0 6px var(--team),0 0 40px var(--team)}}
+.blocks-drop.jiggling span{animation:jiggle .45s ease-in-out infinite alternate}
+.teambox.reveal{animation:stampcard .55s cubic-bezier(.2,1.4,.4,1) both;border-width:5px}
+.teambox.reveal .teamname{font-size:2.6rem}
+.revsym{display:grid;place-items:center;width:3.2rem;height:3.2rem;margin:4px auto;border-radius:10px;background:var(--team);color:#fff;font-size:1.8rem;animation:stamp .5s .15s cubic-bezier(.2,1.4,.4,1) both}

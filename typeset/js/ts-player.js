@@ -1,8 +1,8 @@
 // Typeset: the student phone screen. Each phone holds only some of the sentence's words,
 // stacked vertically in random order. Tapping a word adds it to the team's sentence at the top.
-import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261210122208";
-import { randomName as randomNick } from "../../weakest-link/js/wl-names.js?v=20261210122208";
-import { teamInfo, ordinal } from "./ts-rules.js?v=20261210122208";
+import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261210170722";
+import { randomName as randomNick } from "../../weakest-link/js/wl-names.js?v=20261210170722";
+import { teamInfo, ordinal } from "./ts-rules.js?v=20261210170722";
 
 export function mountPlayer(root, net, opts = {}) {
   const code = opts.code;
@@ -11,6 +11,7 @@ export function mountPlayer(root, net, opts = {}) {
   const prof = { name: saved?.name || randomNick(), emoji: saved?.emoji || randomEmoji() };
   let joined = false, editing = false, state = null, self = null, team = null, tid = null, unTeam = null, raf = null;
   const pending = new Map();          // tile id -> time tapped (shown as "placing…" until the team updates)
+  let revealUntil = 0;
   let seenWrong = 0, seenHint = 0, flashUntil = 0, flashKind = "", lastKey = "";
 
   root.classList.add("ts-phone");
@@ -20,6 +21,7 @@ export function mountPlayer(root, net, opts = {}) {
   net.onSelf(p => {
     self = p;
     const t = p && p.team;
+    if (t && !tid && state && state.drawing) revealUntil = Date.now() + 4000;
     if (t !== tid) {
       tid = t || null; team = null;
       if (unTeam) { unTeam(); unTeam = null; }
@@ -84,16 +86,22 @@ export function mountPlayer(root, net, opts = {}) {
   function teamBox() {
     const ti = teamInfo(tid);
     const m = mates();
-    return el("div", { class: "teambox" },
+    const rev = revealUntil > Date.now();
+    if (rev) setTimeout(render, revealUntil - Date.now() + 30);
+    return el("div", { class: "teambox" + (rev ? " reveal" : "") },
+      rev ? el("div", { class: "revsym" }, ti.sym) : null,
       el("div", { class: "eyebrow" }, "Your team"),
       el("div", { class: "teamname" }, el("i", null, ti.sym), ` ${ti.name}`),
       m.length ? el("p", { class: "muted small" }, "With ", m.map(x => `${x.e} ${x.n}`).join(", ")) : el("p", { class: "muted small" }, "Just you so far"));
   }
 
   function lobbyView() {
+    if (!tid && state.drawing) return card(el("div", { class: "eyebrow" }, "Picking the teams…"),
+      el("div", { class: "blocks-drop jiggling" }, ...Array.from({ length: 6 }, (_, i) => el("span", { style: `animation-delay:${i * -0.15}s` }))),
+      el("h2", { class: "disp" }, "🥁 Which team will you be in?"), el("p", { class: "muted" }, "Watch the screen!"));
     return card(el("div", { class: "big-emoji" }, prof.emoji), el("h2", null, prof.name),
       tid ? teamBox() : el("p", { class: "muted" }, "You're in! Waiting for your teacher to make the teams…"),
-      tid ? el("p", { class: "muted" }, "Sit with your team. Waiting for your teacher to start…") : null,
+      tid ? el("p", { class: "muted" }, state.drawing ? "Watch the screen…" : "Sit with your team. Waiting for your teacher to start…") : null,
       el("button", { class: "btn ghost", text: "✏️ Change name or emoji", onclick: () => { editing = true; render(); } }));
   }
 

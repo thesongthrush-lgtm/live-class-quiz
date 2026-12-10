@@ -1,14 +1,14 @@
 // Typeset: teacher / TV screen and game engine. The host decides everything: phones send taps
 // (place a word, undo), the host applies them in order and publishes each team's sentence.
-import { el, clean, makeCode, shuffle, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261210122208";
-import { playMusic, stopMusic, setIntensity, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261210122208";
-import { tsSfx as X } from "./ts-audio.js?v=20261210122208";
-import { confetti, confettiRain } from "../../js/fx.js?v=20261210122208";
-import { applyTheme, THEMES } from "../../js/theme.js?v=20261210122208";
-import { SimHub, makeBots, hybridHost } from "./ts-net.js?v=20261210122208";
-import { mountPlayer } from "./ts-player.js?v=20261210122208";
-import * as R from "./ts-rules.js?v=20261210122208";
-import { SAMPLES } from "./ts-samples.js?v=20261210122208";
+import { el, clean, makeCode, shuffle, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261210170722";
+import { playMusic, stopMusic, setIntensity, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261210170722";
+import { tsSfx as X } from "./ts-audio.js?v=20261210170722";
+import { confetti, confettiRain } from "../../js/fx.js?v=20261210170722";
+import { applyTheme, THEMES } from "../../js/theme.js?v=20261210170722";
+import { SimHub, makeBots, hybridHost } from "./ts-net.js?v=20261210170722";
+import { mountPlayer } from "./ts-player.js?v=20261210170722";
+import * as R from "./ts-rules.js?v=20261210170722";
+import { SAMPLES } from "./ts-samples.js?v=20261210170722";
 
 const app = document.getElementById("app");
 const CONFIG = window.FIREBASE_CONFIG || null;
@@ -153,7 +153,7 @@ async function startSession({ live, settings, npc }) {
   applyTheme(settings.theme || "");
   if (live) {
     try {
-      const { hostNet } = await import("./ts-net.js?v=20261210122208");
+      const { hostNet } = await import("./ts-net.js?v=20261210170722");
       G.net = await hostNet(CONFIG);
       let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await G.net.codeFree(code)) break; }
       G.code = code; await G.net.createGame(code);
@@ -162,7 +162,7 @@ async function startSession({ live, settings, npc }) {
     const hub = new SimHub(); G.hub = hub;
     if (CONFIG && npc.phones) {
       try {
-        const { hostNet } = await import("./ts-net.js?v=20261210122208");
+        const { hostNet } = await import("./ts-net.js?v=20261210170722");
         const liveNet = await hostNet(CONFIG);
         let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await liveNet.codeFree(code)) break; }
         G.net = hybridHost(liveNet, hub); G.code = code; G.joinable = true;
@@ -192,13 +192,13 @@ function wire() {
         G.players[uid] = { name: clean(p.name, 16) || "Player", emoji: clean(p.emoji, 8) || "🙂", kicked: !!p.kicked, team: null };
         changed = true;
         if (G.phase === "lobby") sfx.pop();
-        if (G.teamsMade) addToTeam(uid);
+        if (G.teamsMade && !G.drawing) addToTeam(uid);
       } else if (!known.kicked) {
         const n = clean(p.name, 16) || known.name, e = clean(p.emoji, 8) || known.emoji;
         if (n !== known.name || e !== known.emoji) { known.name = n; known.emoji = e; changed = true; }
       }
     }
-    if (changed) { publishState(); publishTeams(); if (["lobby", "reveal", "end"].includes(G.phase)) render(); }
+    if (changed) { publishState(); publishTeams(); if (["lobby", "reveal", "end"].includes(G.phase) && !G.drawing) render(); }
   });
   startTick();
 }
@@ -215,7 +215,7 @@ function newTeam() {
   const used = new Set(G.teamOrder);
   const info = R.TEAMS.find(t => !used.has(t.id));
   if (!info) return null;
-  G.teams[info.id] = { id: info.id, members: [], score: 0, correct: 0, firsts: 0, hints: 0, listening: false };
+  G.teams[info.id] = G.teams[info.id] ? Object.assign(G.teams[info.id], { members: [] }) : { id: info.id, members: [], score: 0, correct: 0, firsts: 0, hints: 0, listening: false };
   G.teamOrder.push(info.id);
   listenTeam(info.id);
   return info.id;
@@ -232,7 +232,78 @@ function setTeamOf(uid, tid) {
   if (tid) G.teams[tid].members.push(uid);
   G.net.updatePlayer(uid, { team: tid }).catch(() => {});
 }
-function makeTeams() {
+// The team draw: names jiggle in a pile with a drumroll, the empty team cards stamp in,
+// then each name flies into its team one at a time. Each phone finds out the moment its name lands.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function drawTeams() {
+  if (!G || G.drawing) return;
+  const ps = shuffle(active().map(([u]) => u));
+  if (!ps.length) return;
+  const token = G.drawToken = Math.random();
+  const alive = () => G && G.drawToken === token && G.phase === "lobby";
+  G.drawing = true; G.teamsMade = false;
+  for (const u of ps) if (G.players[u].team) setTeamOf(u, null);
+  const groups = R.makeTeams(ps);
+  G.teamOrder = [];
+  for (let i = 0; i < groups.length; i++) newTeam();
+  publishTeams(); publishState();
+  stopMusic(0.3);
+  render();
+  X.drumroll(2.4);
+  await sleep(500);
+  for (const tid of G.teamOrder) {
+    if (!alive()) return;
+    const c = app.querySelector("#dt-" + tid);
+    if (c) { c.classList.remove("pending"); c.classList.add("stampin"); }
+    X.stamp();
+    await sleep(Math.max(180, 900 / G.teamOrder.length));
+  }
+  await sleep(900);
+  const deal = [];
+  for (let i = 0; i < R.MAX_TEAM; i++) groups.forEach((g, t) => { if (g[i]) deal.push([g[i], G.teamOrder[t]]); });
+  const step = Math.max(260, Math.min(650, 9000 / deal.length));
+  const head = app.querySelector(".drawview h2");
+  for (const [u, tid] of deal) {
+    if (!alive()) return;
+    const chip = app.querySelector("#chip-" + CSS.escape(u)), grid = app.querySelector("#dg-" + tid);
+    if (chip && grid) {
+      const a = chip.getBoundingClientRect();
+      chip.classList.remove("jiggle");
+      grid.append(chip);
+      const b = chip.getBoundingClientRect();
+      chip.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(1.3) rotate(-10deg)`, zIndex: 5 }, { transform: "translate(0,0) scale(1.15) rotate(3deg)", offset: 0.75 }, { transform: "none" }],
+        { duration: Math.min(700, step * 1.4), easing: "cubic-bezier(.25,1,.4,1)" });
+      const n = grid.parentElement.querySelector(".tc-count"); if (n) n.textContent = `${grid.children.length}`;
+    }
+    X.place();
+    setTeamOf(u, tid); pushTeam(tid);
+    await sleep(step);
+  }
+  if (!alive()) return;
+  if (head) head.textContent = "Here are your teams!";
+  X.cymbal();
+  confetti({ power: 140, colours: G.teamOrder.map(t => R.teamInfo(t).ink).concat(["#f4ead5"]) });
+  app.querySelectorAll(".drawview .teamcard").forEach((c, i) => setTimeout(() => c.classList.add("flash"), i * 120));
+  await sleep(2200);
+  if (!alive()) return;
+  G.drawing = false; G.teamsMade = true;
+  // Anyone who joined during the draw goes into the smallest team.
+  for (const [u, p] of active()) if (!p.team) addToTeam(u);
+  publishTeams(); publishState(); render();
+}
+function drawView() {
+  const chips = active().filter(([, p]) => !p.team).map(([u, p], i) =>
+    el("span", { class: "pchip jiggle", id: "chip-" + u, style: `--d:${(i % 7) * -0.13}s` }, `${p.emoji} ${p.name}`));
+  return el("div", { class: "drawview" },
+    el("h2", { class: "disp huge" }, "Picking the teams…"),
+    el("div", { class: "pile" }, ...chips),
+    el("div", { class: "teamcards draw" }, ...G.teamOrder.map(tid => el("div", { class: "teamcard pending", id: "dt-" + tid, style: "--team:" + R.teamInfo(tid).ink },
+      el("div", { class: "tc-head" }, teamLabel(tid), el("span", { class: "muted small tc-count" }, "0")),
+      el("div", { class: "pgrid", id: "dg-" + tid })))));
+}
+function makeTeams() { drawTeams(); }
+// Instant version (used if the game starts before teams were drawn).
+function makeTeamsNow() {
   // Keep team colours that already exist; rebuild membership from scratch.
   for (const tid of G.teamOrder) G.teams[tid].members = [];
   const groups = R.makeTeams(shuffle(active().map(([u]) => u)));
@@ -269,7 +340,7 @@ function pushTeam(tid) { G.net.setTeam(tid, JSON.parse(JSON.stringify(teamPub(ti
 function publishTeams() { for (const tid of G.teamOrder) pushTeam(tid); }
 
 function publishState() {
-  const s = { phase: G.phase, total: G.list.length, idx: Math.max(0, G.idx), theme: G.settings.theme || "", title: G.title, count: active().length, paused: !!G.paused };
+  const s = { phase: G.phase, drawing: !!G.drawing, total: G.list.length, idx: Math.max(0, G.idx), theme: G.settings.theme || "", title: G.title, count: active().length, paused: !!G.paused };
   const c = G.cur;
   if (c && ["intro", "play", "reveal"].includes(G.phase)) {
     Object.assign(s, { key: c.key, n: c.s.tiles.length, deadline: G.deadline, duration: G.duration, teams: curTeams().length, finished: c.finished.length });
@@ -283,7 +354,8 @@ function publishState() {
 // ============================================================ sentences
 function startGame() {
   if (!active().length) return;
-  if (!G.teamsMade) makeTeams();
+  if (G.drawing) return;
+  if (!G.teamsMade) makeTeamsNow();
   nextSentence();
 }
 function nextSentence() {
@@ -474,9 +546,9 @@ function render() {
   const fresh = viewKey !== lastViewKey; lastViewKey = viewKey;
   const main = el("main", { class: "stage" + (fresh ? " fresh" : "") });
   app.append(topbar(), main);
-  const v = { lobby: lobbyView, intro: introView, play: playView, reveal: revealView, end: endView }[G.phase];
+  const v = { lobby: G.drawing ? drawView : lobbyView, intro: introView, play: playView, reveal: revealView, end: endView }[G.phase];
   if (v) main.append(v(fresh));
-  if (G.phase === "lobby") playMusic("tsLobby");
+  if (G.phase === "lobby" && !G.drawing) playMusic("tsLobby");
   if (G.hub && G.along) {
     if (keepPhone) app.append(keepPhone);
     else {
@@ -501,7 +573,7 @@ function lobbyView() {
     body = [el("h2", null, `Players (${ps.length})`),
       ps.length ? el("div", { class: "pgrid" }, ...ps.map(([u]) => chip(u))) : el("p", { class: "muted" }, "Waiting for players…"),
       el("p", { class: "muted small" }, `When everyone is in, make the teams (up to ${R.MAX_TEAM} per team). Tap a player to rename or remove them.`),
-      el("div", { class: "row gap" }, el("button", { class: "btn gold big", disabled: !ps.length, text: "Make teams →", onclick: makeTeams }))];
+      el("div", { class: "row gap" }, el("button", { class: "btn gold big", disabled: !ps.length, text: "🥁 Draw the teams →", onclick: makeTeams }))];
   } else {
     body = [el("h2", null, `Teams (${ps.length} players)`),
       el("div", { class: "teamcards" }, ...liveTeams().map(tid => el("div", { class: "teamcard", style: "--team:" + R.teamInfo(tid).ink },
@@ -509,7 +581,7 @@ function lobbyView() {
         el("div", { class: "pgrid" }, ...members(tid).map(chip))))),
       el("p", { class: "muted small" }, "Tap a player to move them to another team, rename or remove them. Late arrivals join the smallest team."),
       el("div", { class: "row gap" },
-        el("button", { class: "btn ghost", text: "🔀 Shuffle teams", onclick: () => { makeTeams(); X.place(); } }),
+        el("button", { class: "btn ghost", text: "🔀 Draw again", onclick: makeTeams }),
         el("button", { class: "btn gold big", disabled: !ps.length, text: "Start the game →", onclick: startGame }))];
   }
   ps.forEach(([u]) => { G.seen[u] = 1; });
