@@ -1,5 +1,5 @@
 """Stamp every local script/style reference with a version so browsers never use stale copies.
-Covers the Rapidiom pages, the Weakest Link folder and the Typeset folder. Run before each commit:  python3 tools/stamp.py
+Covers the Rapidiom pages and the Weakest Link, Typeset and See-Saw folders. Run before each commit:  python3 tools/stamp.py
 """
 import re, time, pathlib
 
@@ -9,7 +9,7 @@ pat_js = re.compile(r'''((?:from\s+|import\s*\(\s*)["'])((?:\.{1,2}/)+[^"'?]+\.j
 pat_tag = re.compile(r'''((?:src|href)=")((?:\.{1,2}/)*(?:(?:js|css)/[^"?]+\.(?:js|css)|config\.js))(\?v=[^"]*)?(")''')
 
 files = []
-for d in (root, root / "weakest-link", root / "typeset"):
+for d in (root, root / "weakest-link", root / "typeset", root / "seesaw"):
     files += list(d.glob("*.html")) + list((d / "js").glob("*.js"))
 for f in files:
     s = f.read_text()

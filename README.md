@@ -28,3 +28,14 @@ A team sentence-unjumble game on the same site and Firebase project (data under 
 - `typeset/index.html`: the phone screen (`typeset/?g=CODE`); each phone holds some of the sentence's words, stacked vertically, with a shared Undo
 - `typeset/js/ts-rules.js`: tiles, accepted alternative orders (same words, same first word), dealing, hints (falling behind or 25% of time left), scoring (100 + 50/30/20 for 1st/2nd/3rd)
 - Sentence sets come from the Typeset Builder (in Claude) via `host.html#game=…`
+
+## See-Saw (`seesaw/`)
+
+A two-team 3D see-saw quiz on the same site and Firebase project (data under `ss/`).
+
+- `seesaw/host.html`: the TV screen (setup, lobby + QR, animated team draw, questions, 3D see-saw with physics, bouts, final result, awards, breakdown, full screen, NPC test mode)
+- `seesaw/index.html`: the phone screen (`seesaw/?g=CODE`); phones only show coloured, numbered buttons, never the question text
+- `seesaw/js/ss-rules.js`: teams, double answers for the smaller team, piece weights (fastest third heavy, then medium, then small; golden ×3; heavy final rounds ×2), tip point, final result (an unfinished last bout goes to the lighter side; a tie on bouts goes to the team that sent more weight)
+- `seesaw/js/ss-scene.js`: the 3D scene (three.js r128 + cannon.js 0.6.2) with 18 themes
+- Question sets: any multiple-choice set from the Weakest Link Builder (▶ Play → See-Saw), plus Last One Standing and Rapidiom sets already saved on the same computer
+

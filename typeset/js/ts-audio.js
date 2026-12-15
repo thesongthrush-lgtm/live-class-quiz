@@ -1,6 +1,6 @@
 // Typeset music and sound effects: wooden clicks, press thunks and a typewriter bell,
 // all synthesised in the browser. Builds on the shared audio engine without changing it.
-import { registerSongs, audioKit, sfx as base } from "../../js/audio.js?v=20261215172815";
+import { registerSongs, audioKit, sfx as base } from "../../js/audio.js?v=20261215192014";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
