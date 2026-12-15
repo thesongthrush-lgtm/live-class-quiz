@@ -1,12 +1,12 @@
 // Last One Standing: teacher / TV screen and game engine.
-import { el, clean, makeCode, shuffle, pick, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261210170722";
-import { playMusic, stopMusic, setIntensity, setTempo, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261210170722";
-import { wlSfx as W } from "./wl-audio.js?v=20261210170722";
-import { confetti, confettiRain } from "../../js/fx.js?v=20261210170722";
-import { SimHub, makeBots, hybridHost } from "./wl-net.js?v=20261210170722";
-import { mountPlayer, ringEl, RING_C } from "./wl-player.js?v=20261210170722";
-import * as R from "./wl-rules.js?v=20261210170722";
-import { SAMPLES } from "./wl-samples.js?v=20261210170722";
+import { el, clean, makeCode, shuffle, pick, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261215172815";
+import { playMusic, stopMusic, setIntensity, setTempo, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261215172815";
+import { wlSfx as W } from "./wl-audio.js?v=20261215172815";
+import { confetti, confettiRain } from "../../js/fx.js?v=20261215172815";
+import { SimHub, makeBots, hybridHost } from "./wl-net.js?v=20261215172815";
+import { mountPlayer, ringEl, RING_C } from "./wl-player.js?v=20261215172815";
+import * as R from "./wl-rules.js?v=20261215172815";
+import { SAMPLES } from "./wl-samples.js?v=20261215172815";
 
 const app = document.getElementById("app");
 const CONFIG = window.FIREBASE_CONFIG || null;
@@ -185,9 +185,10 @@ const field = (label, input) => el("label", { class: "field" }, el("span", null,
 // ============================================================ session
 async function startSession({ live, settings, npc }) {
   const game = structuredClone(pending);
+  game.questions = R.dedupe(game.questions);
   G = {
     live, settings, title: game.title || GAME_NAME, game, level: game.level || "",
-    pool: shuffle(game.questions).map(R.prepare), qPtr: 0, reused: false,
+    used: {}, drawN: 0, recent: [], reused: false,
     players: {}, order: [], turnPtr: 0, turnN: 0,
     round: 0, phase: "lobby", pot: 0, roundBanked: 0, chainIdx: -1, roundStats: {}, roundLeft: 0, roundTotal: 0,
     timeUp: false, roundMaxed: false, rounds: [], cur: null, vote: null, final: null, sd: null, paused: false,
@@ -195,7 +196,7 @@ async function startSession({ live, settings, npc }) {
   };
   if (live) {
     try {
-      const { hostNet } = await import("./wl-net.js?v=20261210170722");
+      const { hostNet } = await import("./wl-net.js?v=20261215172815");
       G.net = await hostNet(CONFIG);
       let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await G.net.codeFree(code)) break; }
       G.code = code; await G.net.createGame(code);
@@ -204,7 +205,7 @@ async function startSession({ live, settings, npc }) {
     const hub = new SimHub(); G.hub = hub;
     if (CONFIG && npc.phones) {
       try {
-        const { hostNet } = await import("./wl-net.js?v=20261210170722");
+        const { hostNet } = await import("./wl-net.js?v=20261215172815");
         const liveNet = await hostNet(CONFIG);
         let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await liveNet.codeFree(code)) break; }
         G.net = hybridHost(liveNet, hub); G.code = code; G.joinable = true;
@@ -225,7 +226,7 @@ async function startSession({ live, settings, npc }) {
 
 async function resumeSession(saved) {
   try {
-    const { hostNet } = await import("./wl-net.js?v=20261210170722");
+    const { hostNet } = await import("./wl-net.js?v=20261215172815");
     const net = await hostNet(CONFIG);
     if (!(await net.resumeGame(saved.code))) throw new Error("this game is no longer available");
     G = Object.assign(saved, { net, live: true, paused: false });
@@ -391,8 +392,12 @@ function doBank() {
 }
 
 function drawQuestion() {
-  if (G.qPtr >= G.pool.length) { G.pool = shuffle(G.game.questions).map(R.prepare); G.qPtr = 0; if (!G.reused) { G.reused = true; toast("All the questions have been used, so they'll start to repeat."); } }
-  return G.pool[G.qPtr++];
+  if (!G.used) { G.used = {}; G.drawN = 0; G.recent = []; }   // a session saved by an older version
+  const i = R.pickNext(G.game.questions, G.used, G.recent);
+  if (i.wrapped && !G.reused) { G.reused = true; toast("All the questions have been used, so the oldest ones will start to come back."); }
+  G.used[i.idx] = ++G.drawN;
+  G.recent.push(i.idx); if (G.recent.length > 30) G.recent.shift();
+  return R.prepare(G.game.questions[i.idx]);
 }
 
 function askQuestion() {

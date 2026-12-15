@@ -1,8 +1,8 @@
 // Last One Standing: the student phone screen. Phones only ever show numbers (1, 2, 3),
 // never the question or option text, so translation apps can't help.
-import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261210170722";
-import { randomName as randomNick } from "./wl-names.js?v=20261210170722";
-import { money } from "./wl-rules.js?v=20261210170722";
+import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261215172815";
+import { randomName as randomNick } from "./wl-names.js?v=20261215172815";
+import { money } from "./wl-rules.js?v=20261215172815";
 
 // Circular countdown shared by the TV and the phones.
 export const RING_C = 326.73;
