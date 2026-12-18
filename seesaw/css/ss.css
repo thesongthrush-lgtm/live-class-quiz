@@ -132,6 +132,13 @@ body.tv{overflow:hidden}
 /* question panel */
 .qpanel{position:absolute;left:14px;right:14px;bottom:14px;max-width:1500px;margin:0 auto;background:var(--panel);border-radius:26px;padding:14px 20px 16px;box-shadow:0 14px 44px rgba(0,0,0,.22);transition:opacity .4s,transform .4s;animation:rise .45s cubic-bezier(.2,1.2,.4,1) both}
 .qpanel.dim{opacity:.35;transform:translateY(20px)}
+.qpanel.compact{padding:10px 16px;animation:none}
+.qpanel.compact .crow{display:flex;align-items:center;gap:14px}
+.qpanel.compact .opt.right{flex:none;max-width:42%;transform:none;font-size:clamp(1.1rem,1.8vw,1.6rem)}
+.qpanel.compact .expl{flex:1;margin:0}
+.qpanel.compact .sp{flex:1}
+.qpanel.compact .nextbar{margin-top:6px}
+@media(max-width:900px){.qpanel.compact .crow{flex-wrap:wrap}.qpanel.compact .opt.right{max-width:none}}
 @keyframes rise{from{transform:translateY(60px);opacity:0}}
 .qtimer{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .tbar{flex:1;height:12px;border-radius:6px;background:#e4e8ee;overflow:hidden}

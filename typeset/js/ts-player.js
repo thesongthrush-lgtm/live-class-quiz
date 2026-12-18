@@ -1,8 +1,8 @@
 // Typeset: the student phone screen. Each phone holds only some of the sentence's words,
 // stacked vertically in random order. Tapping a word adds it to the team's sentence at the top.
-import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261215192014";
-import { randomName as randomNick } from "../../weakest-link/js/wl-names.js?v=20261215192014";
-import { teamInfo, ordinal } from "./ts-rules.js?v=20261215192014";
+import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261218101133";
+import { randomName as randomNick } from "../../weakest-link/js/wl-names.js?v=20261218101133";
+import { teamInfo, ordinal } from "./ts-rules.js?v=20261218101133";
 
 export function mountPlayer(root, net, opts = {}) {
   const code = opts.code;

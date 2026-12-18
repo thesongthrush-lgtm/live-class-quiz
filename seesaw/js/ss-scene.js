@@ -40,9 +40,9 @@ function glow(sz){const s=new THREE.Sprite(glowMat);s.scale.set(sz,sz,1);return 
 const world=new CANNON.World();world.gravity.set(0,-22,0);
 world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;
 const mPlank=new CANNON.Material('plank'),mPiece=new CANNON.Material('piece'),mGround=new CANNON.Material('ground');
-const cmPlank=new CANNON.ContactMaterial(mPlank,mPiece,{friction:.55,restitution:.12});
-const cmPiece=new CANNON.ContactMaterial(mPiece,mPiece,{friction:.5,restitution:.08});
-const cmGround=new CANNON.ContactMaterial(mGround,mPiece,{friction:.45,restitution:.2});
+const cmPlank=new CANNON.ContactMaterial(mPlank,mPiece,{friction:.55,restitution:.32});
+const cmPiece=new CANNON.ContactMaterial(mPiece,mPiece,{friction:.5,restitution:.22});
+const cmGround=new CANNON.ContactMaterial(mGround,mPiece,{friction:.45,restitution:.3});
 [cmPlank,cmPiece,cmGround].forEach(c=>world.addContactMaterial(c));
 const G_PIECE=1,G_PLANK=2,G_GROUND=4;
 const groundBody=new CANNON.Body({mass:0,material:mGround,collisionFilterGroup:G_GROUND,collisionFilterMask:G_PIECE});
@@ -210,7 +210,7 @@ function gearGeo(n,R,d){const k=[n,R,d].join();if(gearCache[k])return gearCache[
 function adder(g){return(geo,mat,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);g.add(m);return m}}
 function fit(g,o={}){const out=new THREE.Group();out.add(g);out.updateMatrixWorld(true);
   const bb=new THREE.Box3().setFromObject(g),c=bb.getCenter(new THREE.Vector3()),z=bb.getSize(new THREE.Vector3());
-  const sh=o.shrink??.94,hy=z.y/2,lift=o.upright?.2*hy:0;g.position.set(-c.x,-c.y+lift,-c.z);
+  const sh=o.shrink??.94,hy=z.y/2,lift=0;g.position.set(-c.x,-c.y+lift,-c.z);
   const shape=o.round?new CANNON.Sphere(Math.min(z.x,z.y,z.z)/2*.98):new CANNON.Box(new CANNON.Vec3(z.x/2*sh,hy,z.z/2*sh));
   return{mesh:out,shape,off:new CANNON.Vec3(0,lift,0),tagY:hy+lift+.7,size:Math.max(z.x,z.y),upright:!!o.upright,face:o.face??!!o.upright,round:!!o.round}}
 const GM=()=>M(GOLD,GOLDO),SHINY=()=>M(GOLD,{r:.18,m:.9,e:'#6b4300',ei:.3});
@@ -561,14 +561,14 @@ function dropPiece(side,tier,o={}){
   const def=theme.build(tier,gold,col);
   if(gold)def.mesh.add(glow(def.size*2.6));
   finish(def.mesh);
-  const body=new CANNON.Body({mass:[1,1.6,2.4][tier],material:mPiece,linearDamping:.05,angularDamping:def.round?.5:def.upright?.4:.12,collisionFilterGroup:G_PIECE,collisionFilterMask:G_PIECE|G_PLANK|G_GROUND});
+  const body=new CANNON.Body({mass:[1,1.6,2.4][tier],material:mPiece,linearDamping:.05,angularDamping:def.round?.45:.1,collisionFilterGroup:G_PIECE,collisionFilterMask:G_PIECE|G_PLANK|G_GROUND});
   body.addShape(def.shape,def.off);
   const sg=side==='L'?-1:1;
   body.position.set(sg*rand(1,HALF-1.1),rand(10.5,12.5),rand(-1,1)*(DEPTH/2-.75));
-  const yaw=def.face?rand(-.45,.45):rand(-3,3),tl=def.upright?.06:.25;
-  body.quaternion.setFromEuler(rand(-tl,tl),yaw,rand(-tl,tl));
-  body.velocity.set(0,-7,0);
-  if(!def.upright)body.angularVelocity.set(rand(-1,1),rand(-1,1),rand(-1,1));else{body.fixedRotation=true;body.updateMassProperties()}
+  const yaw=def.face?rand(-.6,.6):rand(-3,3);
+  body.quaternion.setFromEuler(rand(-.5,.5),yaw,rand(-.5,.5));
+  body.velocity.set(rand(-.6,.6),-7,rand(-.4,.4));
+  body.angularVelocity.set(rand(-2.5,2.5),rand(-1.5,1.5),rand(-2.5,2.5));
   world.addBody(body);scene.add(def.mesh);
   const p={spin:def.spin,spinRate:def.spinRate,body,mesh:def.mesh,side,tier,weight,golden:gold,landed:false,born:performance.now(),tagY:def.tagY,dying:-1,info:o};
   if(o.name){const base=[1,2,3][tier]*(gold?3:1),label=(gold?'★ ':'')+(o.dbl?'⚡ ':'')+o.name+(weight>base?'  ×'+Math.round(weight/base):'');
@@ -657,13 +657,16 @@ const SFX={
 };
 
 /* ---------- camera / loop ---------- */
-let baseDist=26,lite=false;const camDir=new THREE.Vector3(0,.24,1).normalize(),camTarget=new THREE.Vector3(0,3.9,0);
-function resize(){const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;
-  // Keep the see-saw centred in the space between the scoreboard and the question panel.
-  const top=Math.min(insets.top,h*.45),bot=Math.min(insets.bottom,h*.5),avail=Math.max(.25,(h-top-bot)/h);
-  const dy=(bot-top)/2;if(Math.abs(dy)>1)camera.setViewOffset(w,h,0,dy,w,h);else camera.clearViewOffset();
+let baseDist=22,curDist=0,viewDy=0,curDy=0,vw=1,vh=1,lite=false;const camDir=new THREE.Vector3(0,.24,1).normalize(),camTarget=new THREE.Vector3(0,3.3,0);
+function resize(){const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;vw=w;vh=h;
+  // Frame the see-saw tightly in the space between the scoreboard and the question panel.
+  const top=Math.min(insets.top,h*.45),bot=Math.min(insets.bottom,h*.5),avail=Math.max(.3,(h-top-bot)/h);
+  viewDy=(bot-top)/2;
   const vf=camera.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*camera.aspect);
-  baseDist=Math.max(11/Math.tan(hf/2),6.6/(Math.tan(vf/2)*avail));camera.updateProjectionMatrix()}
+  baseDist=Math.max(9.4/Math.tan(hf/2),4.3/(Math.tan(vf/2)*avail));
+  if(!curDist){curDist=baseDist;curDy=viewDy}
+  applyView()}
+function applyView(){if(Math.abs(curDy)>1)camera.setViewOffset(vw,vh,0,curDy,vw,vh);else camera.clearViewOffset();camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(container);resize();
 
 let last=performance.now(),acc=0,clock=0,raf=0,alive=true;const STEP=1/120;
@@ -688,7 +691,8 @@ function frame(now){
   if(decor&&decor.userData.update)decor.userData.update(dt);
   camX+=(camXT-camX)*Math.min(1,dt*2.2);camZoom+=(camZoomT-camZoom)*Math.min(1,dt*2.2);
   shake*=Math.pow(.015,dt);
-  const d=baseDist*camZoom,sx=(Math.random()-.5)*shake*.5,sy=(Math.random()-.5)*shake*.5,sway=reduce?0:Math.sin(clock*.25)*.8;
+  const ease=Math.min(1,dt*3);if(Math.abs(curDist-baseDist)>.01||Math.abs(curDy-viewDy)>.5){curDist+=(baseDist-curDist)*ease;curDy+=(viewDy-curDy)*ease;applyView()}
+  const d=curDist*camZoom,sx=(Math.random()-.5)*shake*.5,sy=(Math.random()-.5)*shake*.5,sway=reduce?0:Math.sin(clock*.25)*.8;
   camera.position.set(camX+sway+sx,camTarget.y+camDir.y*d+sy,camDir.z*d);
   camera.lookAt(camX*.6+sx*.3,camTarget.y,0);
   renderer.render(scene,camera);

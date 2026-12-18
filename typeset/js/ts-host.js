@@ -1,14 +1,14 @@
 // Typeset: teacher / TV screen and game engine. The host decides everything: phones send taps
 // (place a word, undo), the host applies them in order and publishes each team's sentence.
-import { el, clean, makeCode, shuffle, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261215192014";
-import { playMusic, stopMusic, setIntensity, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261215192014";
-import { tsSfx as X } from "./ts-audio.js?v=20261215192014";
-import { confetti, confettiRain } from "../../js/fx.js?v=20261215192014";
-import { applyTheme, THEMES } from "../../js/theme.js?v=20261215192014";
-import { SimHub, makeBots, hybridHost } from "./ts-net.js?v=20261215192014";
-import { mountPlayer } from "./ts-player.js?v=20261215192014";
-import * as R from "./ts-rules.js?v=20261215192014";
-import { SAMPLES } from "./ts-samples.js?v=20261215192014";
+import { el, clean, makeCode, shuffle, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261218101133";
+import { playMusic, stopMusic, setIntensity, sfx, audioPrefs, setPref, unlock } from "../../js/audio.js?v=20261218101133";
+import { tsSfx as X } from "./ts-audio.js?v=20261218101133";
+import { confetti, confettiRain } from "../../js/fx.js?v=20261218101133";
+import { applyTheme, THEMES } from "../../js/theme.js?v=20261218101133";
+import { SimHub, makeBots, hybridHost } from "./ts-net.js?v=20261218101133";
+import { mountPlayer } from "./ts-player.js?v=20261218101133";
+import * as R from "./ts-rules.js?v=20261218101133";
+import { SAMPLES } from "./ts-samples.js?v=20261218101133";
 
 const app = document.getElementById("app");
 const CONFIG = window.FIREBASE_CONFIG || null;
@@ -153,7 +153,7 @@ async function startSession({ live, settings, npc }) {
   applyTheme(settings.theme || "");
   if (live) {
     try {
-      const { hostNet } = await import("./ts-net.js?v=20261215192014");
+      const { hostNet } = await import("./ts-net.js?v=20261218101133");
       G.net = await hostNet(CONFIG);
       let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await G.net.codeFree(code)) break; }
       G.code = code; await G.net.createGame(code);
@@ -162,7 +162,7 @@ async function startSession({ live, settings, npc }) {
     const hub = new SimHub(); G.hub = hub;
     if (CONFIG && npc.phones) {
       try {
-        const { hostNet } = await import("./ts-net.js?v=20261215192014");
+        const { hostNet } = await import("./ts-net.js?v=20261218101133");
         const liveNet = await hostNet(CONFIG);
         let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await liveNet.codeFree(code)) break; }
         G.net = hybridHost(liveNet, hub); G.code = code; G.joinable = true;

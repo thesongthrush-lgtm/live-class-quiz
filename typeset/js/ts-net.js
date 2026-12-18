@@ -6,8 +6,8 @@
 //  ts/{code}/players/{uid}  name, emoji, team                                          the player and host
 //  ts/{code}/act/{team}/…   taps from phones: place a tile or undo                      players write, host reads
 
-import { pick, randomEmoji } from "../../js/common.js?v=20261215192014";
-import { nameMaker } from "../../weakest-link/js/wl-names.js?v=20261215192014";
+import { pick, randomEmoji } from "../../js/common.js?v=20261218101133";
+import { nameMaker } from "../../weakest-link/js/wl-names.js?v=20261218101133";
 
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 let fb = null;

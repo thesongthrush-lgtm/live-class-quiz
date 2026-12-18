@@ -2,14 +2,15 @@
 // Two random teams answer the same question on their phones. Every correct answer drops a piece onto the other
 // team's side (faster answers send heavier pieces). When one side gets too heavy it tips, its pieces fall off and
 // the other team wins the bout. Most bouts at the end wins.
-import { el, clean, makeCode, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261215192014";
-import { playMusic, stopMusic, sfx, audioPrefs, setPref, unlock, duckMusic } from "../../js/audio.js?v=20261215192014";
-import { confetti as domConfetti } from "../../js/fx.js?v=20261215192014";
-import { SimHub, makeBots, hybridHost } from "./ss-net.js?v=20261215192014";
-import { mountPlayer } from "./ss-player.js?v=20261215192014";
-import * as R from "./ss-rules.js?v=20261215192014";
-import { createScene } from "./ss-scene.js?v=20261215192014";
-import { SAMPLES } from "../../weakest-link/js/wl-samples.js?v=20261215192014";
+import { el, clean, makeCode, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261218101133";
+import { playMusic, stopMusic, sfx, audioPrefs, setPref, unlock, duckMusic, setIntensity } from "../../js/audio.js?v=20261218101133";
+import "./ss-audio.js";
+import { confetti as domConfetti } from "../../js/fx.js?v=20261218101133";
+import { SimHub, makeBots, hybridHost } from "./ss-net.js?v=20261218101133";
+import { mountPlayer } from "./ss-player.js?v=20261218101133";
+import * as R from "./ss-rules.js?v=20261218101133";
+import { createScene } from "./ss-scene.js?v=20261218101133";
+import { SAMPLES } from "../../weakest-link/js/wl-samples.js?v=20261218101133";
 
 const app = document.getElementById("app");
 const stageEl = document.getElementById("stage");
@@ -216,7 +217,7 @@ async function startSession({ live, settings, npc }) {
   };
   if (live) {
     try {
-      const { hostNet } = await import("./ss-net.js?v=20261215192014");
+      const { hostNet } = await import("./ss-net.js?v=20261218101133");
       G.net = await hostNet(CONFIG);
       let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await G.net.codeFree(code)) break; }
       G.code = code; await G.net.createGame(code);
@@ -225,7 +226,7 @@ async function startSession({ live, settings, npc }) {
     const hub = new SimHub(); G.hub = hub;
     if (CONFIG && npc.phones) {
       try {
-        const { hostNet } = await import("./ss-net.js?v=20261215192014");
+        const { hostNet } = await import("./ss-net.js?v=20261218101133");
         const liveNet = await hostNet(CONFIG);
         let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await liveNet.codeFree(code)) break; }
         G.net = hybridHost(liveNet, hub); G.code = code; G.joinable = true;
@@ -238,20 +239,20 @@ async function startSession({ live, settings, npc }) {
     G.along = npc.along;
   }
   wire(); publishState(); render();
-  playMusic("lobby");
+  playMusic("ssLobby"); duckMusic(false);
 }
 
 async function resumeSession(saved) {
   try {
     if (!ensureScene()) return;
-    const { hostNet } = await import("./ss-net.js?v=20261215192014");
+    const { hostNet } = await import("./ss-net.js?v=20261218101133");
     const net = await hostNet(CONFIG);
     if (!(await net.resumeGame(saved.code))) throw new Error("this game is no longer available");
     stopAttract(); scene.clear(); scene.setHold(false);
     G = Object.assign(saved, { net, live: true, paused: false, timers: [], cur: null, tipInfo: null, nextAt: 0 });
     scene.setTheme(G.theme || "penguins"); scene.setThreshold(999);
     if (G.phase !== "lobby" && G.phase !== "teams") G.phase = "resume";
-    wire(); publishState(); render();
+    wire(); publishState(); render(); playMusic("ssLobby");
   } catch (e) { G = null; toast("Couldn't resume: " + (e && e.message)); storageSet("ss.session", null); renderSetup(); }
 }
 function persist() {
@@ -316,7 +317,7 @@ function drawTeams() {
   const t = R.drawTeams(ids);
   for (const side of ["L", "R"]) for (const u of t[side]) { G.players[u].team = side; G.net.updatePlayer(u, { team: side }).catch(() => {}); }
   G.teamsDrawn = true; G.phase = "teams"; G.drawAt = Date.now();
-  stopMusic(0.3); sfx.drumroll(2.2); setTimeout(() => { if (G && G.phase === "teams") sfx.cymbal(); }, 2200);
+  playMusic("ssLobby"); duckMusic(true); sfx.drumroll(2.2); setTimeout(() => { if (G && G.phase === "teams") { sfx.cymbal(); duckMusic(false); } }, 2200);
   publishState(); render();
 }
 function moveTeam(uid, side) {
@@ -366,7 +367,7 @@ function askQuestion(i) {
     if (playing.length && playing.every(([u]) => G.cur.answers[u])) lock();
   });
   publishState(); render();
-  playMusic("question"); duckMusic(false); sfx.whoosh();
+  playMusic("ssQuestion"); setIntensity(0); duckMusic(false); sfx.whoosh();
   if (G.cur.golden) banner("★ Golden question! Every piece ×3", "#d39a00");
   else if (G.cur.heavy) banner(i === G.n - 3 ? "Heavy rounds: last 3 questions ×2" : "Heavy round ×2", "#2b2f3a");
 }
@@ -390,7 +391,7 @@ function lock(skip) {
       teams: c.score.correct, golden: c.golden, heavy: c.heavy });
   }
   publishState(); render();
-  duckMusic(true);
+  playMusic("ssVolley"); duckMusic(false);
   if (skip) sfx.pause(); else sfx.reveal();
   G.timers.push(setTimeout(startVolley, skip ? 400 : REVEAL_MS));
 }
@@ -398,6 +399,7 @@ function lock(skip) {
 function startVolley() {
   if (!G || G.phase !== "reveal") return;
   const c = G.cur, drops = c.score.drops;
+  if (!c.skipped) { c.compact = true; render(); }
   drops.forEach((d, k) => G.timers.push(setTimeout(() => {
     if (!G || G.phase !== "reveal" || G.cur !== c) return;
     const p = G.players[d.uid];
@@ -581,6 +583,17 @@ function playView() {
   if (!c) return wrap;
   const reveal = ph !== "question", ans = c.q._answer, n = c.q._options.length;
   const tallies = c.score ? c.score.correct : null;
+  if (reveal && c.compact) {
+    wrap.append(el("section", { class: "qpanel compact" + (ph === "tip" ? " dim" : "") },
+      el("div", { class: "crow" },
+        el("span", { class: "qno" }, `${c.i + 1}`),
+        el("div", { class: "opt right", style: `--c:${R.OPT_COLOURS[ans - 1]}` }, el("b", null, String(ans)), el("span", null, c.q._options[ans - 1])),
+        c.q.explanation ? el("p", { class: "expl" }, "💡 ", c.q.explanation) : el("span", { class: "sp" }),
+        tallies ? el("div", { class: "answered" }, el("div", { class: "a L" }, el("b", null, String(tallies.L)), el("small", null, "Red ✓")), el("div", { class: "a R" }, el("b", null, String(tallies.R)), el("small", null, "Blue ✓"))) : null),
+      ph === "reveal" ? nextBar() : null));
+    setTimeout(updateHud, 0);
+    return wrap;
+  }
   const panel = el("section", { class: "qpanel" + (reveal ? " revealed" : "") + (ph === "tip" ? " dim" : "") },
     !reveal ? el("div", { class: "qtimer" }, el("div", { class: "tbar" }, el("i", { id: "tfill" })), el("b", { id: "tnum" }, "")) : null,
     el("div", { class: "qtop" },
@@ -695,6 +708,7 @@ function onTick() {
     const left = G.deadline - now();
     const s = Math.ceil(left / 1000);
     if (left <= 5000 && left > 0 && s !== lastBeep) { lastBeep = s; sfx.tick(s <= 1); }
+    if (left <= 6000) setIntensity(1);
     if (left <= 0) lock();
   }
   if (G.phase === "reveal" && G.nextAt && !G.paused) {

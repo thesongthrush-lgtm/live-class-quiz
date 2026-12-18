@@ -8,14 +8,14 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect x=%2210%22 y=%2210%22 width=%2280%22 height=%2280%22 rx=%2214%22 fill=%22%23d7aa6d%22/><text x=%2250%22 y=%2272%22 font-size=%2262%22 text-anchor=%22middle%22 font-family=%22Georgia%22 font-weight=%22bold%22 fill=%22%232a1708%22>T</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Zilla+Slab:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/ts.css?v=20261215192014">
-<script src="../config.js?v=20261215192014"></script>
+<link rel="stylesheet" href="css/ts.css?v=20261218101133">
+<script src="../config.js?v=20261218101133"></script>
 </head>
 <body class="phone-body">
 <div id="app"><div class="ts-phone"><div class="ph-card"><p>Loading…</p></div></div></div>
 <script type="module">
-  import { mountPlayer } from "./js/ts-player.js?v=20261215192014";
-  import { el } from "../js/common.js?v=20261215192014";
+  import { mountPlayer } from "./js/ts-player.js?v=20261218101133";
+  import { el } from "../js/common.js?v=20261218101133";
   const app = document.getElementById("app");
   const params = new URLSearchParams(location.search);
   const code = (params.get("g") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -29,7 +29,7 @@
     if (!window.FIREBASE_CONFIG) return shell(el("h2", null, "Not set up yet"));
     if (!code) return ask();
     try {
-      const { playerNet } = await import("./js/ts-net.js?v=20261215192014");
+      const { playerNet } = await import("./js/ts-net.js?v=20261218101133");
       const net = await playerNet(window.FIREBASE_CONFIG, code);
       if (!(await net.exists(code))) return ask(`There's no game with the code ${code}. Check the screen and try again.`);
       app.textContent = "";
