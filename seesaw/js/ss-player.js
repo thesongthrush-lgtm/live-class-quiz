@@ -1,8 +1,8 @@
 // See-Saw: the student phone screen. Phones only show coloured, numbered buttons (never the question
 // or the options), so translation apps can't help.
-import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261226153432";
-import { randomName as randomNick } from "../../weakest-link/js/wl-names.js?v=20261226153432";
-import { TEAMS, OPT_COLOURS, pieceName, aOrAn, other } from "./ss-rules.js?v=20261226153432";
+import { el, EMOJIS, randomEmoji, clean, storageGet, storageSet } from "../../js/common.js?v=20261226155128";
+import { randomName as randomNick } from "../../weakest-link/js/wl-names.js?v=20261226155128";
+import { TEAMS, OPT_COLOURS, pieceName, aOrAn, other } from "./ss-rules.js?v=20261226155128";
 
 export function mountPlayer(root, net, opts = {}) {
   const code = opts.code;

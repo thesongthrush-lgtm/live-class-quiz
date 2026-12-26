@@ -94,3 +94,8 @@ html:has(.tv){font-size:min(1.25vw,2.2222vh)}
 .phone .opts{display:grid;gap:10px}
 .phone .stick{position:sticky;bottom:12px;opacity:1}.phone .stick:disabled{background:#4a4d70;border-color:#4a4d70;color:#d9dbf2}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.panel.choose{display:flex;flex-direction:column;width:74rem;height:41rem;gap:1.2rem}
+.head{display:flex;align-items:center;gap:.8rem}.panel .head h2{flex:1;margin:0}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;overflow-y:auto;padding:.3rem;align-content:start}
+.picks button{text-align:left;font-size:1.25rem;border-radius:.6rem;background:#1f2456;padding:.7rem 1rem;line-height:1.2}
+.picks button:hover{background:var(--gold);color:var(--ink)}

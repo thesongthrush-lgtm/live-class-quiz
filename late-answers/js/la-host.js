@@ -1,9 +1,9 @@
 // Late Answers, TV side. Lives under the shared games/{code} database path, so no extra rules are needed:
 // both writing and voting run as phase "question" (what the rules check), told apart by `stage`.
-import { el, clean, makeCode, shuffle, pick, storageGet, storageSet } from "../../js/common.js?v=20261226153432";
-import { playMusic, stopMusic, audioPrefs, setPref } from "../../js/audio.js?v=20261226153432";
-import { fx } from "./la-audio.js?v=20261226153432";
-import { QUESTIONS } from "./la-questions.js?v=20261226153432";
+import { el, clean, makeCode, shuffle, pick, storageGet, storageSet } from "../../js/common.js?v=20261226155128";
+import { playMusic, stopMusic, duckMusic, audioPrefs, setPref } from "../../js/audio.js?v=20261226155128";
+import { fx } from "./la-audio.js?v=20261226155128";
+import { QUESTIONS } from "./la-questions.js?v=20261226155128";
 
 const MAX = 10, ROUNDS = 10, WRITE = 75, VOTE = 45, GRACE = 1700;
 const app = document.getElementById("app"), over = document.getElementById("over");
@@ -30,7 +30,7 @@ function home(msg) {
     el("button", { class: "go", onclick: () => open(false) }, "New game")));
 }
 async function live() {
-  const m = await import("../../js/net-firebase.js?v=20261226153432");
+  const m = await import("../../js/net-firebase.js?v=20261226155128");
   return Promise.race([m.hostNet(window.FIREBASE_CONFIG), new Promise((_, r) => setTimeout(() => r(new Error("no connection")), 9000))]);
 }
 async function open(test) {
@@ -40,7 +40,7 @@ async function open(test) {
     try { l = await live(); } catch (e) { if (!test) throw e; }
     let hub = null;
     if (test) {
-      const m = await import("../../seesaw/js/ss-net.js?v=20261226153432");
+      const m = await import("../../seesaw/js/ss-net.js?v=20261226155128");
       hub = new m.SimHub(); net = l ? m.hybridHost(l, hub) : hub.hostApi();
     } else net = l;
     let code = makeCode(4), g = 0;
@@ -48,7 +48,7 @@ async function open(test) {
     G = { code, test, phones: !!l, phase: "lobby", round: 0, k: 0, P: {}, alias: {}, answers: [], shown: 0, votes: {}, hall: [] };
     await net.createGame(code);
     begin();
-    if (hub) { const { makeBots } = await import("./la-bots.js?v=20261226153432"); bots = makeBots(hub, 5); bots.forEach((b, i) => setTimeout(() => b.join(), 500 + i * 500)); }
+    if (hub) { const { makeBots } = await import("./la-bots.js?v=20261226155128"); bots = makeBots(hub, 5); bots.forEach((b, i) => setTimeout(() => b.join(), 500 + i * 500)); }
   } catch (e) { console.error(e); G = null; home("Couldn't connect. Check the laptop's internet connection, then try again."); }
 }
 async function resume(s) {
@@ -67,11 +67,11 @@ function onPlayers(list) {
   let changed = false;
   const byJoin = Object.entries(list).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0));
   for (const [uid, v] of byJoin) {
-    if (v.kicked || G.alias[uid] || !v.name) continue;
+    if (v.kicked || G.alias[uid] || !v.name || !v.emoji) continue;
     const name = clean(v.name, 16) || "Guest";
     const same = Object.values(G.P).find(p => !p.out && p.name.toLowerCase() === name.toLowerCase());
     if (same && v.emoji === "same") {           // the same person on another phone or browser: keep their score
-      G.alias[uid] = same.id; sendOwn(same.id); changed = true; continue;
+      G.alias[uid] = same.id; net.setFeedback(uid, { full: null, name: same.name }); sendOwn(same.id); changed = true; continue;
     }
     if (active().length >= MAX) { net.setFeedback(uid, { full: true }); continue; }
     let n = name, i = 2;
@@ -92,17 +92,29 @@ function sendOwn(pid) {
 }
 
 // ---------------------------------------------------------------- questions
-function draw() {
-  let used = storageGet("la.used", []);
-  let pool = QUESTIONS.filter(q => !used.includes(q));
-  if (!pool.length) { used = G.q ? [G.q] : []; pool = QUESTIONS.filter(q => !used.includes(q)); }
-  const q = pick(pool); used.push(q); storageSet("la.used", used);
+function unused() {
+  const used = storageGet("la.used", []), pool = QUESTIONS.filter(q => !used.includes(q));
+  if (pool.length) return pool;
+  storageSet("la.used", G.q ? [G.q] : []);          // all 50 played: start the bank again
+  return QUESTIONS.filter(q => q !== G.q);
+}
+function draw(chosen) {
+  const q = chosen || pick(unused());
+  storageSet("la.used", [...storageGet("la.used", []), q]);
   return q;
 }
-function ask(same) {
+// Pick the next question from the ones not played yet, in place of a random one.
+function chooser(same) {
+  over.replaceChildren(el("div", { class: "panel choose", role: "dialog", "aria-label": "Choose a question" },
+    el("div", { class: "head" }, el("h2", null, "Choose a question"),
+      el("button", { onclick: () => { over.replaceChildren(); ask(same); } }, "Surprise us"),
+      el("button", { onclick: () => over.replaceChildren() }, "Back")),
+    el("div", { class: "picks" }, unused().map(q => el("button", { onclick: () => { over.replaceChildren(); ask(same, q); } }, q)))));
+}
+function ask(same, chosen) {
   if (!same) G.round++;
-  Object.assign(G, { phase: "write", q: draw(), qKey: `a${++G.k}`, deadline: net.now() + WRITE * 1000, answers: [], shown: 0, votes: {}, res: null });
-  watch(); sync();
+  Object.assign(G, { phase: "write", q: draw(chosen), qKey: `a${++G.k}`, deadline: net.now() + WRITE * 1000, answers: [], shown: 0, votes: {}, res: null });
+  watch(); fx("question"); sync();
 }
 function watch() {
   if (off) off(); raw = {}; closing = false;
@@ -141,7 +153,7 @@ function shut() {
     G.phase = "voted";
   } else return;
   if (off) { off(); off = null; }
-  fx("time"); sync();
+  fx(G.phase === "voted" ? "drumroll" : "time"); sync();
 }
 function reveal() { G.shown++; fx("card"); sync(); }
 function openVote() { Object.assign(G, { phase: "vote", qKey: `v${++G.k}`, deadline: net.now() + VOTE * 1000 }); watch(); sync(); }
@@ -175,8 +187,9 @@ function pub() {
 function sync() {
   net.setState(pub());
   if (!G.test) storageSet("la.session", G.phase === "fame" ? null : { ...G, savedAt: Date.now() });
-  const m = { lobby: "laLobby", write: "laWrite", vote: "laWrite", final: "laLobby", fame: "laLobby" }[G.phase];
+  const m = { lobby: "laLobby", write: "laWrite", reveal: "laLobby", vote: "laWrite", final: "laLobby", fame: "laLobby" }[G.phase];
   if (m) playMusic(m); else stopMusic(0.5);
+  duckMusic(G.phase === "reveal");                  // quieter while answers are read out
   paint();
 }
 
@@ -203,14 +216,14 @@ function paint() {
   const skip = btn("Skip question", () => ask(true));
   if (G.phase === "lobby") {
     out.push(el("div", { class: "lobby" }, el("div", null, el("h1", null, "Late Answers"), el("p", null, n ? `${plural(n, "guest")} in the studio. Up to ${MAX} can play.` : "Scan the code with your phone and put in your name. There's nothing to install."), chips()), qr()),
-      bar(n < 3 ? "You need at least three players." : "", n >= 3 ? btn("Start the show", () => ask(), true) : null));
+      bar(n < 3 ? "You need at least three players." : "", audioPrefs().music && audioPrefs().sfx ? null : btn("Sound is off: turn it on", () => { setPref("music", true); setPref("sfx", true); paint(); }), n >= 3 ? btn("Choose the question", () => chooser(false)) : null, n >= 3 ? btn("Start the show", () => ask(), true) : null));
   } else if (G.phase === "write") {
     const s = inSet();
     out.push(top(), quest(), el("div", { class: "mid centre" }, timer(), chips(s)), bar(`${s.size} of ${n} answers in`, skip, btn("+20 seconds", more), btn("Time's up", hurry, true)));
   } else if (G.phase === "reveal") {
     const t = G.answers.length, k = G.shown, left = t - k, a = G.answers[k - 1];
     out.push(top(), quest());
-    if (!t) out.push(el("div", { class: "mid centre" }, el("h2", { style: { fontSize: "3rem" } }, "Nobody had an answer for that one.")), bar("", btn("Try another question", () => ask(true), true)));
+    if (!t) out.push(el("div", { class: "mid centre" }, el("h2", { style: { fontSize: "3rem" } }, "Nobody had an answer for that one.")), bar("", btn("Choose the question", () => chooser(true)), btn("Try another question", () => ask(true), true)));
     else {
       out.push(el("div", { class: "cards" }, k ? cue(`Answer ${k}`, a.text, left ? `${left} more to come` : "That's all of them", deal) : cue("", plural(t, "answer"), "Ready when you are")));
       const from = Math.max(0, k - 5);
@@ -229,6 +242,7 @@ function paint() {
       : el("div", { class: "rows" }, el("h2", { style: { fontSize: "2rem" } }, "A dead heat"), w.map(r => el("div", { class: "item" }, el("div", null, el("div", null, r.text), el("small", { style: { color: "var(--red)" } }, `${r.name}: ${plural(r.votes, "vote")}`)))));
     out.push(top(), quest(), el("div", { class: "mid res" }, left, el("div", { class: "rows" + (rest.length > 5 ? " many" : "") }, rest.map(r => el("div", { class: "row" }, el("span", null, el("i", null, r.name), el("span", { class: "one", style: { display: "block" } }, r.text)), el("b", null, r.votes))))),
       bar(el("div", { class: "scores" }, ranked().map(p => el("div", null, el("span", { class: "one" }, p.name), el("b", null, p.score)))),
+        G.round < ROUNDS ? btn("Choose", () => chooser(false)) : null,
         G.round < ROUNDS ? btn(G.round === ROUNDS - 1 ? "Final question" : "Next question", () => ask(), true) : btn("Final scores", finish, true)));
   } else if (G.phase === "final") {
     const r = ranked(), best = r.length ? r[0].score : 0, w = r.filter(p => p.score === best);
@@ -257,13 +271,14 @@ function panel() {
       el("button", { onclick: () => { setPref("music", !snd.music); panel(); } }, snd.music ? "Turn music off" : "Turn music on"),
       el("button", { onclick: () => { setPref("sfx", !snd.sfx); panel(); } }, snd.sfx ? "Turn effects off" : "Turn effects on"),
       el("button", { onclick: () => { (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).then(panel).catch(() => {}); } }, full ? "Leave full screen" : "Full screen"),
+      ["write", "reveal"].includes(G.phase) ? el("button", { onclick: () => chooser(true) }, "Swap this question") : null,
       !["lobby", "final", "fame"].includes(G.phase) ? end : null))));
 }
 
 setInterval(() => {
   if (!G || !["write", "vote"].includes(G.phase)) return;
   const s = secs(), t = app.querySelector(".timer, .sec");
-  if (t && t.textContent !== String(s)) { t.textContent = s; t.classList.toggle("low", s <= 10); }
+  if (t && t.textContent !== String(s)) { t.textContent = s; t.classList.toggle("low", s <= 10); if (s > 0 && s <= 5 && !closing) fx("tick"); }
   if (!closing && net.now() > G.deadline + GRACE) { closing = true; shut(); }
 }, 200);
 document.addEventListener("keydown", e => {

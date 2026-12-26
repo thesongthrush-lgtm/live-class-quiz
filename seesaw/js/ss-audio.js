@@ -1,6 +1,6 @@
 // See-Saw's own soundtrack, played through the site's shared music engine (so the 🎵 and volume controls work).
 // The bass rocks up and down an octave like a see-saw.
-import { registerSongs } from "../../js/audio.js?v=20261226153432";
+import { registerSongs } from "../../js/audio.js?v=20261226155128";
 
 registerSongs({
   // Lobby and team draw: bouncy and playful.

@@ -1,6 +1,6 @@
 // Late Answers, phone side.
-import { el, clean, storageGet, storageSet } from "../../js/common.js?v=20261226153432";
-import { playerNet } from "../../js/net-firebase.js?v=20261226153432";
+import { el, clean, storageGet, storageSet } from "../../js/common.js?v=20261226155128";
+import { playerNet } from "../../js/net-firebase.js?v=20261226155128";
 
 const app = document.getElementById("app");
 const code = (new URLSearchParams(location.search).get("g") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
