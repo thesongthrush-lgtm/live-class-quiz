@@ -1,33 +1,69 @@
 // Late Answers, phone side.
-import { el, clean, storageGet, storageSet } from "../../js/common.js?v=20261226155128";
-import { playerNet } from "../../js/net-firebase.js?v=20261226155128";
+import { el, clean, storageGet, storageSet } from "../../js/common.js?v=20261226195523";
+import { playerNet } from "../../js/net-firebase.js?v=20261226195523";
 
 const app = document.getElementById("app");
 const code = (new URLSearchParams(location.search).get("g") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 let net, S = null, F = {}, me, sel = null, sent = {}, key = "", busy = false;
 const show = (...k) => app.replaceChildren(...k.flat().filter(Boolean));
 
-function askCode(msg) {
-  const i = el("input", { id: "code", maxlength: 6, autocapitalize: "characters", autocomplete: "off", "aria-label": "Game code", placeholder: "Code on the TV" });
-  const go = e => { e.preventDefault(); const c = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c) location.search = "?g=" + c; };
-  show(el("h1", null, "Late Answers"), msg ? el("p", null, msg) : null, el("form", { onsubmit: go, style: { display: "grid", gap: "14px" } }, i, el("button", { class: "go" }, "Join")));
+// A button that acts the moment the finger lifts. iPhones can drop the normal "click" when a tap also closes the
+// keyboard and the page shifts, so touch is handled directly; click still covers mice, keyboards and screen readers.
+function tapBtn(attrs, fn, ...kids) {
+  const b = el("button", { type: "button", ...attrs }, ...kids);
+  let from = null, last = 0;
+  const act = () => { const n = Date.now(); if (b.disabled || n - last < 400) return; last = n; fn(); };
+  b.addEventListener("touchstart", e => { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, sy: scrollY } : null; }, { passive: true });
+  b.addEventListener("touchend", e => {
+    const t = e.changedTouches[0], f = from; from = null;
+    if (!f || !t || Math.hypot(t.clientX - f.x, t.clientY - f.y) > 14 || Math.abs(scrollY - f.sy) > 14) return;   // that was a scroll
+    e.preventDefault(); act();
+  }, { passive: false });
+  b.addEventListener("touchcancel", () => { from = null; });
+  b.addEventListener("click", act);
+  return b;
 }
-function askName(msg) {
-  const i = el("input", { id: "name", maxlength: 16, autocomplete: "off", "aria-label": "Your name", placeholder: "Your name", value: storageGet("la.name", "") });
-  const go = e => {
-    e.preventDefault(); const n = clean(i.value, 16); if (!n) return i.focus();
+// Keep the button in view above the on-screen keyboard.
+function keepVisible(field, btn) {
+  const up = () => { if (document.activeElement === field && btn.isConnected) btn.scrollIntoView({ block: "nearest" }); };
+  field.addEventListener("focus", () => { setTimeout(up, 350); setTimeout(up, 800); });
+}
+const onEnter = (field, fn) => field.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fn(); } });
+const plain = { type: "text", autocomplete: "off", autocorrect: "off", spellcheck: "false", "data-1p-ignore": true, "data-lpignore": "true", enterkeyhint: "go" };
+
+function askCode(msg) {
+  const i = el("input", { ...plain, id: "gamecode", maxlength: 6, autocapitalize: "characters", "aria-label": "Game code", placeholder: "Code on the TV" });
+  const go = () => { const c = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c) location.search = "?g=" + c; };
+  const b = tapBtn({ class: "go" }, go, "Join");
+  onEnter(i, go); keepVisible(i, b);
+  show(el("h2", null, "Late Answers"), msg ? el("p", null, msg) : null, i, b);
+}
+function askName(msg, typed) {
+  const i = el("input", { ...plain, id: "nick", maxlength: 16, autocapitalize: "words", "aria-label": "Your first name or nickname", placeholder: "First name or nickname", value: typed || storageGet("la.name", "") });
+  const err = el("p", { class: "err msg", role: "alert" }, msg || "");
+  const go = () => {
+    const n = clean(i.value, 16);
+    if (!n) { err.textContent = "Type your name first."; return i.focus(); }
     if (((S && S.names) || []).some(x => x.toLowerCase() === n.toLowerCase())) {
       return show(el("h2", null, `${n} is already playing. Is that you?`),
-        el("button", { class: "go", onclick: () => join(n, "same") }, "Yes, let me back in"),
-        el("button", { onclick: () => askName("Pick a different name, so nobody gets your points.") }, "No, that's someone else"));
+        tapBtn({ class: "go" }, () => join(n, "same"), "Yes, let me back in"),
+        tapBtn({}, () => askName("Pick a different name, so nobody gets your points."), "No, that's someone else"));
     }
     join(n, "x");
   };
-  show(el("h1", null, "Late Answers"), el("p", null, msg || "What should we call you?"), el("form", { onsubmit: go, style: { display: "grid", gap: "14px" } }, i, el("button", { class: "go" }, "Join the show")));
+  const b = tapBtn({ class: "go" }, go, "Join the show");
+  onEnter(i, go); keepVisible(i, b);
+  show(el("h2", null, "What should we call you?"), i, b, err);
 }
 async function join(name, how) {
   storageSet("la.name", name);
-  try { await net.join(code, { name, emoji: how }); } catch (e) { console.error(e); askName("That didn't go through. Try again."); }
+  if (document.activeElement) document.activeElement.blur();
+  show(el("h2", null, "Joining…"));
+  try {
+    await Promise.race([net.join(code, { name, emoji: how }), new Promise((_, no) => setTimeout(() => no(new Error("no reply after 10 seconds")), 10000))]);
+    if (!me) me = { name };                       // don't depend on the echo coming back first
+    draw(true);
+  } catch (e) { console.error(e); if (!me) askName(`Couldn't join (${(e && (e.code || e.message)) || "unknown error"}). Try again.`, name); }
 }
 async function send(v) {
   const k = S.qKey; if (busy || sent[k]) return;
@@ -47,22 +83,24 @@ function draw(force) {
   key = k;
   if (me && me.kicked) return show(el("h2", null, "You've been taken out of this game."), el("p", null, "If that was a mistake, ask whoever is at the laptop to start a new one."));
   if (F.full) return show(el("h2", null, "The studio is full."), el("p", null, "Ten people are already playing. If one of them leaves, reload this page to try again."));
-  if (!me) return askName();
+  if (!me) return app.querySelector("#nick") ? null : askName();
   const st = S.stage, name = F.name || me.name;
   if (S.phase === "question" && st === "write") {
     if (sent[S.qKey]) return show(line(), el("h2", null, "Your answer is in."), el("div", { class: "note" }, sent[S.qKey]), el("p", null, "Say nothing. Nobody knows it's yours until after the vote."));
     const t = el("textarea", { id: "ans", maxlength: 100, "aria-label": "Your answer", placeholder: "Your answer" });
     const c = el("p", { class: "quiet" }, "100 characters left");
     t.oninput = () => { c.textContent = `${100 - t.value.length} characters left`; };
-    return show(line(), el("h2", null, S.q), t, c, el("p", { class: "err msg", role: "alert" }), el("button", { class: "go", onclick: () => { const v = clean(t.value.replace(/\s+/g, " "), 100); v ? send(v) : t.focus(); } }, "Send"));
+    const sendBtn = tapBtn({ class: "go" }, () => { const v = clean(t.value.replace(/\s+/g, " "), 100); v ? send(v) : t.focus(); }, "Send");
+    keepVisible(t, sendBtn);
+    return show(line(), el("h2", null, S.q), t, sendBtn, c, el("p", { class: "err msg", role: "alert" }));
   }
   if (S.phase === "question" && st === "vote") {
     if (sent[S.qKey]) return show(line(), el("h2", null, "Vote cast."), el("p", null, "Try to look innocent."));
     sel = null;
-    const go = el("button", { class: "go stick", disabled: true, onclick: () => sel && send(sel) }, "Vote");
+    const go = tapBtn({ class: "go stick", disabled: true }, () => sel && send(sel), "Vote");
     const opts = (S.opts || []).map((o, i) => {
       const mine = o.id === F.own;
-      const b = el("button", { class: "opt", disabled: mine, "aria-pressed": "false", onclick: () => { sel = o.id; opts.forEach(x => x.setAttribute("aria-pressed", String(x === b))); go.disabled = false; } }, el("b", null, i + 1), el("span", null, o.text, mine ? " (yours)" : ""));
+      const b = tapBtn({ class: "opt", disabled: mine, "aria-pressed": "false" }, () => { sel = o.id; opts.forEach(x => x.setAttribute("aria-pressed", String(x === b))); go.disabled = false; }, el("b", null, i + 1), el("span", null, o.text, mine ? " (yours)" : ""));
       return b;
     });
     return show(line(), el("h2", null, "Which one's best?"), el("div", { class: "opts" }, opts), el("p", { class: "err msg", role: "alert" }), go);

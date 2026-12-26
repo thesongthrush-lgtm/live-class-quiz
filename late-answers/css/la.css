@@ -76,14 +76,14 @@ html:has(.tv){font-size:min(1.25vw,2.2222vh)}
 .quiet{color:#c5c8ea}
 
 /* ---------- phone */
-.phone{min-height:100dvh;font-size:18px}
-.phone main{max-width:480px;margin:0 auto;padding:22px 18px 40px;display:flex;flex-direction:column;gap:18px}
+.phone{font-size:18px;-webkit-text-size-adjust:100%}
+.phone main{max-width:480px;margin:0 auto;padding:18px 18px 40px;display:flex;flex-direction:column;gap:14px}
 .phone h1{font-size:44px}.phone h2{font-size:30px}
 .phone p{margin:0;line-height:1.45}
 .phone input,.phone textarea{width:100%;font:700 22px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--card);border:0;border-radius:12px;padding:16px;resize:none}
-.phone textarea{min-height:130px;line-height:1.3}
+.phone textarea{min-height:96px;line-height:1.3}
 .phone input:focus-visible,.phone textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.phone button{font-size:20px;min-height:56px;border-radius:14px;width:100%}
+.phone button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;font-size:20px;min-height:56px;border-radius:14px;width:100%}
 .phone .line{display:flex;justify-content:space-between;font-weight:700}
 .phone .line b{color:var(--gold);font-variant-numeric:tabular-nums}
 .phone .note{background:var(--card);color:var(--ink);border-radius:12px;padding:18px;font-weight:700;font-size:22px;line-height:1.3;overflow-wrap:anywhere}

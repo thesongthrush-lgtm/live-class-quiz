@@ -1,9 +1,9 @@
 // Late Answers, TV side. Lives under the shared games/{code} database path, so no extra rules are needed:
 // both writing and voting run as phase "question" (what the rules check), told apart by `stage`.
-import { el, clean, makeCode, shuffle, pick, storageGet, storageSet } from "../../js/common.js?v=20261226155128";
-import { playMusic, stopMusic, duckMusic, audioPrefs, setPref } from "../../js/audio.js?v=20261226155128";
-import { fx } from "./la-audio.js?v=20261226155128";
-import { QUESTIONS } from "./la-questions.js?v=20261226155128";
+import { el, clean, makeCode, shuffle, pick, storageGet, storageSet } from "../../js/common.js?v=20261226195523";
+import { playMusic, stopMusic, duckMusic, audioPrefs, setPref } from "../../js/audio.js?v=20261226195523";
+import { fx } from "./la-audio.js?v=20261226195523";
+import { QUESTIONS } from "./la-questions.js?v=20261226195523";
 
 const MAX = 10, ROUNDS = 10, WRITE = 75, VOTE = 45, GRACE = 1700;
 const app = document.getElementById("app"), over = document.getElementById("over");
@@ -30,7 +30,7 @@ function home(msg) {
     el("button", { class: "go", onclick: () => open(false) }, "New game")));
 }
 async function live() {
-  const m = await import("../../js/net-firebase.js?v=20261226155128");
+  const m = await import("../../js/net-firebase.js?v=20261226195523");
   return Promise.race([m.hostNet(window.FIREBASE_CONFIG), new Promise((_, r) => setTimeout(() => r(new Error("no connection")), 9000))]);
 }
 async function open(test) {
@@ -40,7 +40,7 @@ async function open(test) {
     try { l = await live(); } catch (e) { if (!test) throw e; }
     let hub = null;
     if (test) {
-      const m = await import("../../seesaw/js/ss-net.js?v=20261226155128");
+      const m = await import("../../seesaw/js/ss-net.js?v=20261226195523");
       hub = new m.SimHub(); net = l ? m.hybridHost(l, hub) : hub.hostApi();
     } else net = l;
     let code = makeCode(4), g = 0;
@@ -48,7 +48,7 @@ async function open(test) {
     G = { code, test, phones: !!l, phase: "lobby", round: 0, k: 0, P: {}, alias: {}, answers: [], shown: 0, votes: {}, hall: [] };
     await net.createGame(code);
     begin();
-    if (hub) { const { makeBots } = await import("./la-bots.js?v=20261226155128"); bots = makeBots(hub, 5); bots.forEach((b, i) => setTimeout(() => b.join(), 500 + i * 500)); }
+    if (hub) { const { makeBots } = await import("./la-bots.js?v=20261226195523"); bots = makeBots(hub, 5); bots.forEach((b, i) => setTimeout(() => b.join(), 500 + i * 500)); }
   } catch (e) { console.error(e); G = null; home("Couldn't connect. Check the laptop's internet connection, then try again."); }
 }
 async function resume(s) {

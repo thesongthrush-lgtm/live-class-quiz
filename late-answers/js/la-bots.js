@@ -1,5 +1,5 @@
 // Pretend players for trying the game out alone.
-import { pick, shuffle } from "../../js/common.js?v=20261226155128";
+import { pick, shuffle } from "../../js/common.js?v=20261226195523";
 const NAMES = shuffle(["Marta", "Declan", "Yusuf", "Bernie", "Ines", "Colm", "Priya", "Otto"]);
 const LINES = shuffle(["Nobody told me there'd be a test.", "Ask your mother.", "It was like that when I got here.", "Fourteen geese and a signed confession", "Legally, I can't answer that.", "The usual, but on fire", "Something damp", "I'd rather not say in front of the children.", "Two for the price of one, while stocks last", "It's not mine. I'm minding it.", "See previous complaint.", "Whatever Kevin did", "More gravy", "We don't talk about the incident.", "A strongly worded letter and a ham", "You'll be hearing from my solicitor.", "That's between me and the photocopier.", "Technically, a lake", "Everything must go, including Brian.", "It tested very well in Belgium."]);
 let next = 0;

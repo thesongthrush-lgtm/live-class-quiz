@@ -1,5 +1,5 @@
 // Lounge music and a few studio effects, on top of the shared synth.
-import { registerSongs, audioKit } from "../../js/audio.js?v=20261226155128";
+import { registerSongs, audioKit } from "../../js/audio.js?v=20261226195523";
 const lounge = busy => ({ bus, s, t, spb, b, chord, bar, noise, tone, hz }) => {
   const sw = s % 4 === 2 ? spb * 0.6 : 0;                       // swing the off-beats
   if (s % 4 === 0) {                                            // walking bass
