@@ -39,3 +39,11 @@ A two-team 3D see-saw quiz on the same site and Firebase project (data under `ss
 - `seesaw/js/ss-scene.js`: the 3D scene (three.js r128 + cannon.js 0.6.2) with 18 themes
 - Question sets: any multiple-choice set from the Weakest Link Builder (▶ Play → See-Saw), plus Last One Standing and Rapidiom sets already saved on the same computer
 
+## Late Answers (`late-answers/`)
+
+A family party game: ten open questions from a bank of 50, everyone answers on their phone, then votes for the best one.
+
+- `late-answers/host.html`: the TV screen (up to 10 players, click-to-reveal answers, skip, late joining, rejoining, hall of fame, practice mode with pretend players)
+- `late-answers/index.html`: the phone screen (`late-answers/?g=CODE`)
+- `late-answers/js/la-questions.js`: the questions, one per line
+- Uses the existing `games/` database rules, so there is nothing extra to publish in Firebase. Writing and voting both run as phase `question`, told apart by `stage`.

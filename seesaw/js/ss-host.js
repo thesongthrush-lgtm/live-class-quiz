@@ -2,15 +2,15 @@
 // Two random teams answer the same question on their phones. Every correct answer drops a piece onto the other
 // team's side (faster answers send heavier pieces). When one side gets too heavy it tips, its pieces fall off and
 // the other team wins the bout. Most bouts at the end wins.
-import { el, clean, makeCode, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261218101133";
-import { playMusic, stopMusic, sfx, audioPrefs, setPref, unlock, duckMusic, setIntensity } from "../../js/audio.js?v=20261218101133";
+import { el, clean, makeCode, decodeGame, storageGet, storageSet } from "../../js/common.js?v=20261226153432";
+import { playMusic, stopMusic, sfx, audioPrefs, setPref, unlock, duckMusic, setIntensity } from "../../js/audio.js?v=20261226153432";
 import "./ss-audio.js";
-import { confetti as domConfetti } from "../../js/fx.js?v=20261218101133";
-import { SimHub, makeBots, hybridHost } from "./ss-net.js?v=20261218101133";
-import { mountPlayer } from "./ss-player.js?v=20261218101133";
-import * as R from "./ss-rules.js?v=20261218101133";
-import { createScene } from "./ss-scene.js?v=20261218101133";
-import { SAMPLES } from "../../weakest-link/js/wl-samples.js?v=20261218101133";
+import { confetti as domConfetti } from "../../js/fx.js?v=20261226153432";
+import { SimHub, makeBots, hybridHost } from "./ss-net.js?v=20261226153432";
+import { mountPlayer } from "./ss-player.js?v=20261226153432";
+import * as R from "./ss-rules.js?v=20261226153432";
+import { createScene } from "./ss-scene.js?v=20261226153432";
+import { SAMPLES } from "../../weakest-link/js/wl-samples.js?v=20261226153432";
 
 const app = document.getElementById("app");
 const stageEl = document.getElementById("stage");
@@ -217,7 +217,7 @@ async function startSession({ live, settings, npc }) {
   };
   if (live) {
     try {
-      const { hostNet } = await import("./ss-net.js?v=20261218101133");
+      const { hostNet } = await import("./ss-net.js?v=20261226153432");
       G.net = await hostNet(CONFIG);
       let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await G.net.codeFree(code)) break; }
       G.code = code; await G.net.createGame(code);
@@ -226,7 +226,7 @@ async function startSession({ live, settings, npc }) {
     const hub = new SimHub(); G.hub = hub;
     if (CONFIG && npc.phones) {
       try {
-        const { hostNet } = await import("./ss-net.js?v=20261218101133");
+        const { hostNet } = await import("./ss-net.js?v=20261226153432");
         const liveNet = await hostNet(CONFIG);
         let code; for (let i = 0; i < 6; i++) { code = makeCode(); if (await liveNet.codeFree(code)) break; }
         G.net = hybridHost(liveNet, hub); G.code = code; G.joinable = true;
@@ -245,7 +245,7 @@ async function startSession({ live, settings, npc }) {
 async function resumeSession(saved) {
   try {
     if (!ensureScene()) return;
-    const { hostNet } = await import("./ss-net.js?v=20261218101133");
+    const { hostNet } = await import("./ss-net.js?v=20261226153432");
     const net = await hostNet(CONFIG);
     if (!(await net.resumeGame(saved.code))) throw new Error("this game is no longer available");
     stopAttract(); scene.clear(); scene.setHold(false);

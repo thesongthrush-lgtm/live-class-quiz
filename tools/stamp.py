@@ -9,7 +9,7 @@ pat_js = re.compile(r'''((?:from\s+|import\s*\(\s*)["'])((?:\.{1,2}/)+[^"'?]+\.j
 pat_tag = re.compile(r'''((?:src|href)=")((?:\.{1,2}/)*(?:(?:js|css)/[^"?]+\.(?:js|css)|config\.js))(\?v=[^"]*)?(")''')
 
 files = []
-for d in (root, root / "weakest-link", root / "typeset", root / "seesaw"):
+for d in (root, root / "weakest-link", root / "typeset", root / "seesaw", root / "late-answers"):
     files += list(d.glob("*.html")) + list((d / "js").glob("*.js"))
 for f in files:
     s = f.read_text()
